@@ -8,7 +8,7 @@
     const pagePx = (book.getBoundingClientRect().width / 2) * (devicePixelRatio || 1);
     return pagePx > 700 ? "lg" : "sm"; // sm pages are 720px wide
   };
-  const VER = 5; // bump whenever page images change, so browsers fetch the new ones
+  const VER = 6; // bump whenever page images change, so browsers fetch the new ones
   const img = (n) => `pages/${size}/${typeof n === "number" ? String(n).padStart(2, "0") : n}.webp?v=${VER}`;
 
   // ---------- build the face list (in reading order) ----------
