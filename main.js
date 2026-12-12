@@ -248,9 +248,18 @@
       l.shadeF.style.opacity = t < 0.5 ? (t * 0.45).toFixed(3) : 0;
       l.shadeB.style.opacity = t > 0.5 ? ((1 - t) * 0.45).toFixed(3) : 0;
     };
+    // Only the top page on each side (plus the one under it, revealed while turning) is
+    // ever visible. Everything else is taken out of rendering: every 3D page is its own
+    // GPU layer, and keeping ~80 of them alive is what made phones lag.
+    const show = (l, on) => {
+      if (l.shown === on) return;
+      l.shown = on;
+      l.el.style.display = on ? "" : "none";
+    };
     const restZ = () => {
       leaves.forEach((l, i) => {
-        if (l.busy) return;
+        show(l, l.busy || l.pending || l.hold || (i >= k - 2 && i <= k + 1));
+        if (l.busy || l.pending) return; // waiting pages keep their place in the stack
         l.el.style.zIndex = i < k ? 10 + i : 10 + (N - i);
       });
     };
@@ -283,6 +292,8 @@
     const tween = (l, to, dur, z) => {
       const from = l.angle;
       l.busy = true;
+      l.pending = false;
+      show(l, true);
       l.el.style.zIndex = z;
       animating++;
       const t0 = performance.now();
@@ -294,6 +305,7 @@
         else {
           l.busy = false;
           animating--;
+          if (!animating) leaves.forEach((x) => (x.hold = false));
           if (!animating && k === N) scheduleRewind();
           restZ();
         }
@@ -324,6 +336,8 @@
         const dur = first || last ? 850 : 620;
         setTimeout(() => {
           k = i;
+          // bring in just the next two pages of the left stack, ready to fly
+          for (const n of [i - 1, i - 2]) if (n >= 0 && !leaves[n].busy) { leaves[n].pending = true; show(leaves[n], true); }
           updateChrome();
           if (l.type === "board") Sound.flip("board", dur, 0.6);
           else if (j % 3 === 1) Sound.flip("paper", 480, 0.4);
@@ -355,12 +369,15 @@
     const goto = (target) => {
       if (animating || target === k) return;
       const fwd = target > k;
+      // pages showing now stay on screen until the riffle has covered them
+      leaves.forEach((l, i) => { if (i >= k - 2 && i <= k + 1) l.hold = true; });
       const list = [];
       if (fwd) for (let i = k; i < target; i++) list.push(i);
       else for (let i = k - 1; i >= target; i--) list.push(i);
       k = target;
       updateChrome();
-      list.forEach((i) => loadAround(i));
+      list.forEach((i) => { loadAround(i); leaves[i].pending = true; show(leaves[i], true); });
+      restZ(); // also brings in the pages around where the riffle lands
       list.forEach((i, j) => {
         setTimeout(() => {
           if (j % 2 === 0 || j === list.length - 1) Sound.flip(leaves[i].type, 520, 0.55);
@@ -499,8 +516,14 @@
     mark.textContent = reading ? active.cfg.title : "Travel Books";
     backBtn.hidden = !reading;
     books.forEach((b) => {
+      const away = reading && b !== active;
+      // a book coming back from hidden needs a frame on screen before it can animate in
+      if (!away && b.slot.style.display === "none") { b.slot.style.display = ""; b.slot.offsetWidth; }
       b.slot.classList.toggle("active", reading && b === active);
-      b.slot.classList.toggle("away", reading && b !== active);
+      b.slot.classList.toggle("away", away);
+      clearTimeout(b.hideTimer);
+      // once faded out, stop rendering it entirely
+      if (away) b.hideTimer = setTimeout(() => { if (b.slot.classList.contains("away")) b.slot.style.display = "none"; }, 850);
     });
     if (reading) {
       prevBtn.disabled = active.k === 0;

@@ -282,6 +282,13 @@ body.no-anim *, body.no-anim *::before, body.no-anim *::after { transition: none
   .stage { gap: 0; }
 }
 
+/* touch screens: no cursor tilt, and tighter shadows that are cheap to redraw mid-turn */
+@media (hover: none) {
+  .tilt { will-change: auto; }
+  .shadow { box-shadow: 0 14px 22px -12px rgba(40, 30, 20, .32); }
+  .leaf.board .face.back { box-shadow: 0 12px 20px -12px rgba(40, 30, 20, .3); }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .tilt, .book, .shadow { transition-duration: .01s; }
 }
