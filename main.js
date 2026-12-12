@@ -23,7 +23,7 @@
       sections: [["Cover", 0, 0]],
     },
   ];
-  const VER = 7; // bump whenever page images change, so browsers fetch the new ones
+  const VER = 8; // bump whenever page images change, so browsers fetch the new ones
   const DUR = 900;
 
   const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
