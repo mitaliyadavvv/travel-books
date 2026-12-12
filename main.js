@@ -14,7 +14,7 @@
     },
     {
       id: "uttarakhand",
-      title: "Uttarakhand 2025",
+      title: "Uttarakhand 2024",
       sub: "Har Ki Doon",
       spreads: 13,
       board: "#776f00",
