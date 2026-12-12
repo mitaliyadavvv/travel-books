@@ -3,19 +3,20 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Rajastan 2026</title>
-  <meta name="description" content="A digital hardcover travel magazine — Jaipur & Jodhpur, November 2026." />
+  <title>Travel Books</title>
+  <meta name="description" content="Digital hardcover travel books — Rajasthan 2026 and Uttarakhand 2025." />
   <link rel="preconnect" href="https://api.fontshare.com" />
   <link href="https://api.fontshare.com/v2/css?f[]=general-sans@300,400,500,600&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="style.css?v=8" />
 </head>
-<body>
+<body data-mode="shelf">
   <header class="top">
-    <span class="mark">Rajastan 2026</span>
+    <div class="top-left">
+      <button class="link back" id="back" hidden>← Library</button>
+      <span class="mark" id="mark">Travel Books</span>
+    </div>
     <nav class="top-right">
-      <button class="link" data-goto="0">Cover</button>
-      <button class="link" data-goto="2">Jaipur</button>
-      <button class="link" data-goto="15">Jodhpur</button>
+      <span class="sections" id="sections"></span>
       <button class="link sound" id="sound" aria-pressed="true">Mute</button>
     </nav>
   </header>
@@ -25,27 +26,15 @@
       <svg viewBox="0 0 24 24" width="18" height="18"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
     </button>
 
-    <div class="tilt" id="tilt">
-      <div class="turn" id="turn">
-      <div class="book" id="book" aria-live="polite">
-        <div class="shadow" id="shadow"></div>
-        <div class="edge edge-l" id="edgeL"></div>
-        <div class="edge edge-r" id="edgeR"></div>
-        <!-- leaves injected by main.js -->
-      </div>
-      </div>
-      <div class="caption">
-        <span id="capR"></span>
-      </div>
-    </div>
+    <div class="shelf" id="shelf"><!-- books injected by main.js --></div>
 
     <button class="arrow next" id="next" aria-label="Next page">
       <svg viewBox="0 0 24 24" width="18" height="18"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
     </button>
   </main>
 
-  <footer class="hint" id="hint">click or drag the pages &nbsp;·&nbsp; ← →</footer>
+  <footer class="hint gone" id="hint">click or drag the pages &nbsp;·&nbsp; ← → &nbsp;·&nbsp; esc for library</footer>
 
-  <script src="main.js"></script>
+  <script src="main.js?v=8"></script>
 </body>
 </html>

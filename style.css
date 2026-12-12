@@ -10,11 +10,12 @@
   --pw: min(calc((100vw - 120px) / 2), calc((100svh - 190px) * 0.7066));
   --ph: calc(var(--pw) * 1.41513);
   --oh: max(5px, calc(var(--pw) * 0.022)); /* hardcover overhang */
+  --ez: cubic-bezier(.645,.045,.355,1);
 }
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
 
-html, body { height: 100%; }
+html, body { height: 100%; overflow: hidden; }
 
 body {
   background: var(--bg);
@@ -38,13 +39,19 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
   z-index: 10;
 }
 .mark { font-weight: 500; }
+.top-left { display: flex; align-items: center; gap: 18px; }
+.back[hidden] { display: none; }
 .top-right { display: flex; gap: 22px; }
+.sections { display: flex; gap: 22px; }
+.sections:empty { display: none; }
 .sound { margin-left: 14px; min-width: 3.6em; text-align: right; }
 .link { color: var(--muted); transition: color .2s; }
 .link:hover, .link.on { color: var(--ink); }
 
 /* ---------- stage ---------- */
 .stage {
+  position: relative;
+  overflow: clip; /* the peeking neighbour book must not widen the page on phones */
   height: 100svh;
   display: flex; align-items: center; justify-content: center;
   gap: 18px;
@@ -194,14 +201,68 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 .arrow:disabled { opacity: 0; pointer-events: none; }
 
 /* ---------- caption ---------- */
+/* text sizes divide by --s so they stay readable while the book is scaled down on the shelf */
 .caption {
   display: flex; justify-content: flex-end;
-  margin-top: calc(var(--oh) + 18px);
+  margin-top: calc(var(--oh) + 18px / var(--s));
+  font-size: calc(13px / var(--s));
   color: var(--muted);
   min-height: 1.4em;
+  transition: padding .9s var(--ez), font-size .8s var(--ez), margin .8s var(--ez);
 }
-.caption { transition: padding .9s cubic-bezier(.645,.045,.355,1); }
 .tilt[data-state="front"] .caption, .tilt[data-state="back"] .caption { padding: 0 25%; }
+.caption .name { display: none; color: var(--ink); font-weight: 500; }
+.caption .name small { display: block; font-size: 1em; font-weight: 400; color: var(--muted); margin-top: .15em; }
+body[data-mode="shelf"] .caption { justify-content: flex-start; }
+body[data-mode="shelf"] .caption .name { display: block; }
+body[data-mode="shelf"] .caption .count { display: none; }
+
+/* ---------- library: books side by side, the chosen one comes forward ---------- */
+.shelf {
+  display: flex; align-items: center; justify-content: center;
+  transition: transform .8s var(--ez);
+}
+.slot {
+  --s: 1;
+  position: relative;
+  flex: none;
+  width: calc(var(--pw) * 2 * var(--s));
+  height: calc((var(--ph) + var(--oh) + 60px) * var(--s));
+  transition: width .8s var(--ez), height .8s var(--ez), margin .8s var(--ez), opacity .4s ease;
+}
+.scaler {
+  width: calc(var(--pw) * 2);
+  transform: scale(var(--s));
+  transform-origin: 0 0;
+  transition: transform .8s var(--ez);
+}
+/* carousel: the focused book is big, its neighbours smaller and quieter */
+body[data-mode="shelf"] .slot {
+  --s: var(--side-s, .45);
+  opacity: .72;
+  /* the closed cover sits in the middle half of the slot; pull neighbours together */
+  margin: 0 calc(var(--pw) * var(--s) * -0.5 + var(--shelf-gap, 80px) / 2);
+}
+body[data-mode="shelf"] .arrow { position: absolute; top: 50%; margin-top: -19px; z-index: 6; }
+body[data-mode="shelf"] .arrow.prev { left: 20px; }
+body[data-mode="shelf"] .arrow.next { right: 20px; }
+body[data-mode="shelf"] .slot.focus { --s: var(--focus-s, .75); opacity: 1; }
+body[data-mode="shelf"] .slot:not(.focus):hover { opacity: .95; }
+body[data-mode="shelf"] .tilt { transition: transform .45s cubic-bezier(.2,.7,.2,1); }
+body[data-mode="reading"] .slot.away {
+  --s: var(--side-s, .45);
+  width: 0; margin: 0; opacity: 0;
+  pointer-events: none;
+}
+.open-hit {
+  display: none;
+  position: absolute; z-index: 5;
+  top: 0; bottom: 0;
+  left: 25%; right: 25%;
+  cursor: pointer;
+}
+body[data-mode="shelf"] .open-hit { display: block; }
+body.no-anim *, body.no-anim *::before, body.no-anim *::after { transition: none !important; }
 
 .hint {
   position: fixed; left: 0; right: 0; bottom: 22px;
@@ -214,7 +275,10 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
   :root { --pw: min(calc((100vw - 32px) / 2), calc((100svh - 190px) * 0.7066)); }
   .arrow { display: none; }
   .top { padding: 18px 16px; }
-  .top-right { gap: 14px; }
+  .top-right, .sections { gap: 14px; }
+  .top-left { gap: 12px; }
+  body[data-mode="reading"] .mark { display: none; }
+  .top button, .mark { white-space: nowrap; }
   .stage { gap: 0; }
 }
 
