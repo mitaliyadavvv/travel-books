@@ -248,6 +248,10 @@ body[data-mode="shelf"] .arrow.prev { left: 20px; }
 body[data-mode="shelf"] .arrow.next { right: 20px; }
 body[data-mode="shelf"] .slot.focus { --s: var(--focus-s, .75); opacity: 1; }
 body[data-mode="shelf"] .slot:not(.focus):hover { opacity: .95; }
+/* grid view: every book the same size, side by side */
+body[data-mode="shelf"][data-view="grid"] .slot,
+body[data-mode="shelf"][data-view="grid"] .slot.focus { --s: var(--grid-s, .5); opacity: 1; }
+body[data-mode="shelf"][data-view="grid"] .arrow { opacity: 0; pointer-events: none; }
 body[data-mode="shelf"] .tilt { transition: transform .45s cubic-bezier(.2,.7,.2,1); }
 body[data-mode="reading"] .slot.away {
   --s: var(--side-s, .45);

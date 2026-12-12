@@ -475,6 +475,9 @@
 
   // carousel sizing: one big cover in the middle, neighbours ~60% of it
   let focusIdx = 0;
+  // library view: "carousel" (one big, neighbours small) or "grid" (all side by side, same size)
+  let view = "carousel";
+  try { if (localStorage.getItem("library-view") === "grid") view = "grid"; } catch {}
   let geo = { pw: 0, focus: 0.75, side: 0.45, gap: 60 };
   const fitShelf = () => {
     const pw = books[0].book.offsetWidth / 2;
@@ -485,7 +488,11 @@
     const side = focus * 0.6;
     const gap = Math.max(28, Math.min(90, innerWidth * 0.06));
     geo = { pw, focus, side, gap };
+    // grid: every cover the same size, all fitting across the screen
+    const gridW = (innerWidth - 48 - gap * (books.length - 1)) / (books.length * pw);
+    const grid = Math.max(0.2, Math.min(0.62, gridW, byH));
     const root = document.documentElement.style;
+    root.setProperty("--grid-s", grid.toFixed(4));
     root.setProperty("--focus-s", focus.toFixed(4));
     root.setProperty("--side-s", side.toFixed(4));
     root.setProperty("--shelf-gap", `${gap}px`);
@@ -494,7 +501,7 @@
   // slide the row so the focused cover sits in the middle of the screen
   function layoutShelf() {
     books.forEach((b, i) => b.slot.classList.toggle("focus", i === focusIdx));
-    if (mode !== "shelf") { shelf.style.transform = ""; return; }
+    if (mode !== "shelf" || view === "grid") { shelf.style.transform = ""; return; }
     // each slot takes (cover width + gap) in the row, thanks to the negative margins
     const w = books.map((_, i) => geo.pw * (i === focusIdx ? geo.focus : geo.side) + geo.gap);
     const total = w.reduce((a, b) => a + b, 0);
@@ -513,7 +520,7 @@
   function syncChrome() {
     const reading = mode === "reading" && active;
     body.dataset.mode = mode;
-    mark.textContent = reading ? active.cfg.title : "Travel Books";
+    mark.textContent = reading ? active.cfg.title : "Digital Copies";
     backBtn.hidden = !reading;
     books.forEach((b) => {
       const away = reading && b !== active;
@@ -541,14 +548,29 @@
         b.classList.toggle("on", k >= from && k <= to);
       });
     } else {
-      prevBtn.disabled = focusIdx === 0;
-      nextBtn.disabled = focusIdx === books.length - 1;
-      sectionsNav.innerHTML = "";
-      sectionsNav.dataset.book = "";
+      const grid = view === "grid";
+      prevBtn.disabled = grid || focusIdx === 0;
+      nextBtn.disabled = grid || focusIdx === books.length - 1;
+      if (sectionsNav.dataset.book !== "__views") {
+        sectionsNav.dataset.book = "__views";
+        sectionsNav.innerHTML =
+          `<button class="link" data-view="carousel">Carousel</button>` +
+          `<button class="link" data-view="grid">Grid</button>`;
+      }
+      sectionsNav.querySelectorAll("[data-view]").forEach((b) => b.classList.toggle("on", b.dataset.view === view));
     }
+    body.dataset.view = view;
     layoutShelf();
   }
   sectionsNav.addEventListener("click", (e) => {
+    const v = e.target.closest("button[data-view]");
+    if (v) {
+      view = v.dataset.view;
+      try { localStorage.setItem("library-view", view); } catch {}
+      books.forEach((b) => (b.tilt.style.transform = ""));
+      syncChrome();
+      return;
+    }
     const b = e.target.closest("button[data-i]");
     if (!b || !active) return;
     active.goto(active.cfg.sections[+b.dataset.i][1]);
@@ -558,7 +580,7 @@
   function onCoverClick(b) {
     if (performance.now() - swipedAt < 400) return; // that was a swipe, not a tap
     const i = books.indexOf(b);
-    if (i === focusIdx) openBook(b);
+    if (view === "grid" || i === focusIdx) { focusIdx = i; openBook(b); }
     else focusBook(i);
   }
 
@@ -604,8 +626,8 @@
   prevBtn.addEventListener("click", () => (mode === "shelf" ? focusBook(focusIdx - 1) : active && active.prev()));
   addEventListener("keydown", (e) => {
     if (mode === "shelf") {
-      if (e.key === "ArrowRight") focusBook(focusIdx + 1);
-      if (e.key === "ArrowLeft") focusBook(focusIdx - 1);
+      if (view === "carousel" && e.key === "ArrowRight") focusBook(focusIdx + 1);
+      if (view === "carousel" && e.key === "ArrowLeft") focusBook(focusIdx - 1);
       if (e.key === "Enter" && e.target === document.body) openBook(books[focusIdx]);
       return;
     }
@@ -640,7 +662,7 @@
 
   // swipe the carousel on touch screens
   let swipe = null;
-  stage.addEventListener("pointerdown", (e) => { if (mode === "shelf") swipe = { x: e.clientX, y: e.clientY }; });
+  stage.addEventListener("pointerdown", (e) => { if (mode === "shelf" && view === "carousel") swipe = { x: e.clientX, y: e.clientY }; });
   addEventListener("pointerup", (e) => {
     if (!swipe || mode !== "shelf") return;
     const dx = e.clientX - swipe.x, dy = e.clientY - swipe.y;
