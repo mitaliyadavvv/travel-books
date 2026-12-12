@@ -258,7 +258,8 @@
     };
     const restZ = () => {
       leaves.forEach((l, i) => {
-        show(l, l.busy || l.pending || l.hold || (i >= k - 2 && i <= k + 1));
+        // the two hardcover boards always stay: they're the coloured rim around the open book
+        show(l, i === 0 || i === N - 1 || l.busy || l.pending || l.hold || (i >= k - 2 && i <= k + 1));
         if (l.busy || l.pending) return; // waiting pages keep their place in the stack
         l.el.style.zIndex = i < k ? 10 + i : 10 + (N - i);
       });
